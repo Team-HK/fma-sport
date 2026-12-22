@@ -4,7 +4,9 @@ import Link from "next/link";
 import { MapPin, Ticket } from "lucide-react";
 import type { Event } from "@prisma/client";
 import { PageHeader } from "@/components/sections/PageHeader";
+import { FilterTabs } from "@/components/sections/FilterTabs";
 import { getPublishedEvents } from "@/lib/queries";
+import { getActiveEventCategories, getEventCategoryLabels } from "@/lib/event-categories";
 
 export const revalidate = 300;
 
@@ -18,7 +20,7 @@ const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "2-digit" });
 const monthFormat = new Intl.DateTimeFormat("fr-FR", { month: "short" });
 const fullFormat = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-function EventCard({ event, past = false }: { event: Event; past?: boolean }) {
+function EventCard({ event, label, past = false }: { event: Event; label?: string; past?: boolean }) {
   return (
     <article className="group overflow-hidden rounded-xl border border-border bg-card transition-shadow duration-200 hover:shadow-md">
       <div className="relative aspect-[16/10] overflow-hidden bg-muted">
@@ -46,6 +48,7 @@ function EventCard({ event, past = false }: { event: Event; past?: boolean }) {
         )}
       </div>
       <div className="p-5">
+        {label && <p className="mb-1 text-[11px] font-bold uppercase tracking-widest text-accent">{label}</p>}
         <h3 className="font-heading text-lg font-semibold leading-snug text-foreground">{event.name}</h3>
         <p className="mt-1 text-sm capitalize text-muted-foreground">{fullFormat.format(event.date)}</p>
         <ul className="mt-3 space-y-1.5 text-sm text-muted-foreground">
@@ -71,8 +74,22 @@ function EventCard({ event, past = false }: { event: Event; past?: boolean }) {
   );
 }
 
-export default async function EvenementsPage() {
-  const events = await getPublishedEvents().catch(() => []);
+export default async function EvenementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ categorie?: string }>;
+}) {
+  const { categorie } = await searchParams;
+  const [allEvents, labels, activeCategories] = await Promise.all([
+    getPublishedEvents().catch(() => []),
+    getEventCategoryLabels(),
+    getActiveEventCategories(),
+  ]);
+  const category = categorie && categorie in labels ? categorie : undefined;
+  const events = category ? allEvents.filter((e) => e.category === category) : allEvents;
+  // Only offer filters that lead somewhere.
+  const usedSlugs = new Set(allEvents.map((e) => e.category).filter(Boolean));
+  const filterOptions = activeCategories.filter((c) => usedSlugs.has(c.slug)).map((c) => ({ value: c.slug, label: c.label }));
   const now = new Date();
   const upcoming = events.filter((e) => e.date >= now);
   const past = events.filter((e) => e.date < now).reverse();
@@ -85,6 +102,17 @@ export default async function EvenementsPage() {
       />
 
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        {filterOptions.length > 0 && (
+          <div className="mb-8">
+            <FilterTabs
+              basePath="/evenements"
+              paramName="categorie"
+              active={category}
+              options={filterOptions}
+              allLabel="Tous"
+            />
+          </div>
+        )}
         <section aria-labelledby="upcoming-heading">
           <h2
             id="upcoming-heading"
@@ -94,13 +122,13 @@ export default async function EvenementsPage() {
           </h2>
           {upcoming.length === 0 ? (
             <p className="mt-6 text-muted-foreground">
-              Aucun événement programmé pour le moment. Suivez-nous sur les réseaux sociaux pour
+              {category ? "Aucun événement à venir dans cette catégorie." : "Aucun événement programmé pour le moment."} Suivez-nous sur les réseaux sociaux pour
               être informé des prochaines dates.
             </p>
           ) : (
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {upcoming.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event.id} event={event} label={event.category ? labels[event.category] : undefined} />
               ))}
             </div>
           )}
@@ -116,7 +144,7 @@ export default async function EvenementsPage() {
             </h2>
             <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {past.map((event) => (
-                <EventCard key={event.id} event={event} past />
+                <EventCard key={event.id} event={event} label={event.category ? labels[event.category] : undefined} past />
               ))}
             </div>
           </section>

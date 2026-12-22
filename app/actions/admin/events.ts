@@ -18,6 +18,7 @@ const eventSchema = z.object({
   contact: z.string().optional(),
   poster: z.string().optional(),
   results: z.string().optional(),
+  category: z.string().optional(),
   photos: z.string().optional(),
   videos: z.string().optional(),
   status: z.enum(["DRAFT", "PUBLISHED", "RESULTS_PUBLISHED"]),
@@ -36,6 +37,12 @@ export async function upsertEvent(
     return { success: false, message: "Merci de vérifier les champs obligatoires." };
   }
   const data = parsed.data;
+  // Optional, but when given it must be an existing category.
+  const category = data.category || null;
+  if (category) {
+    const known = await prisma.eventCategory.findUnique({ where: { slug: category }, select: { slug: true } });
+    if (!known) return { success: false, message: "Cette catégorie n'existe plus. Choisissez-en une autre." };
+  }
   const toLines = (value?: string) =>
     value ? value.split("\n").map((line) => line.trim()).filter(Boolean) : [];
   const photos = toLines(data.photos);
@@ -54,6 +61,7 @@ export async function upsertEvent(
           contact: data.contact || null,
           poster: data.poster || null,
           results: data.results || null,
+          category,
           photos,
           videos,
           status: data.status,
@@ -78,6 +86,7 @@ export async function upsertEvent(
         contact: data.contact || null,
         poster: data.poster || null,
         results: data.results || null,
+        category,
         photos,
         videos,
         status: data.status,

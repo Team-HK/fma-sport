@@ -1,16 +1,26 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { Input, Label, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { ImageField } from "@/components/ui/ImageField";
 import { GalleryField } from "@/components/ui/GalleryField";
 import { upsertEvent, type EventActionState } from "@/app/actions/admin/events";
+import type { EventCategoryItem } from "@/lib/event-categories";
 import type { Event } from "@prisma/client";
 
 const initialState: EventActionState = { success: false, message: "" };
 
-export function EventForm({ event, onSuccess }: { event?: Event; onSuccess?: () => void }) {
+export function EventForm({
+  event,
+  categories = [],
+  onSuccess,
+}: {
+  event?: Event;
+  categories?: EventCategoryItem[];
+  onSuccess?: () => void;
+}) {
   const action = upsertEvent.bind(null, event?.id ?? null);
   const [state, formAction, isPending] = useActionState(action, initialState);
   const didRun = useRef(false);
@@ -31,6 +41,33 @@ export function EventForm({ event, onSuccess }: { event?: Event; onSuccess?: () 
       <div>
         <Label htmlFor="name">Nom de l&apos;événement *</Label>
         <Input id="name" name="name" defaultValue={event?.name} required />
+      </div>
+      <div>
+        <Label htmlFor="category">Catégorie</Label>
+        <select
+          id="category"
+          name="category"
+          defaultValue={event?.category ?? ""}
+          className="w-full rounded-[10px] border border-border bg-card px-4 py-3 text-base text-foreground"
+        >
+          <option value="">Aucune</option>
+          {categories
+            // Inactive categories can't be picked for new content, but the one already used stays listed.
+            .filter((c) => c.active || c.slug === event?.category)
+            .map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.label}
+                {c.active ? "" : " (désactivée)"}
+              </option>
+            ))}
+        </select>
+        <Link
+          href="/admin/evenements/categories"
+          target="_blank"
+          className="mt-1.5 inline-block text-xs font-medium text-primary hover:underline"
+        >
+          Gérer les catégories
+        </Link>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>

@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { DEFAULT_ARTICLE_CATEGORIES } from "../lib/constants";
+import { DEFAULT_ARTICLE_CATEGORIES, DEFAULT_EVENT_CATEGORIES } from "../lib/constants";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import {
@@ -33,9 +33,20 @@ async function ensureDefaultCategories() {
   }
 }
 
+async function ensureDefaultEventCategories() {
+  for (const [index, c] of DEFAULT_EVENT_CATEGORIES.entries()) {
+    await prisma.eventCategory.upsert({
+      where: { slug: c.slug },
+      update: {},
+      create: { slug: c.slug, label: c.label, order: index + 1, locked: c.locked },
+    });
+  }
+}
+
 async function main() {
   console.log("Seeding FMA SPORT (données fictives, contexte Sénégal)...");
   await ensureDefaultCategories();
+  await ensureDefaultEventCategories();
 
   // The admin password is never stored in the repository: take it from SEED_ADMIN_PASSWORD,
   // or generate a random one and show it once at the end.
