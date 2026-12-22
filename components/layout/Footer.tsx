@@ -101,7 +101,8 @@ export async function Footer() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-1.5 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        {/* pb-20: keeps the legal line clear of the floating WhatsApp button (fixed bottom-right, 56px + 20px). */}
+        <div className="mt-10 flex flex-col gap-1.5 border-t border-border pb-20 pt-6 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p>&copy; {new Date().getFullYear()} FMA SPORT — Tous droits réservés.</p>
           <p>
             <span className="whitespace-nowrap">NINEA : {legal.ninea}</span>
