@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export default async function EditPlayerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const player = await prisma.player.findUnique({ where: { id }, include: { stats: true } });
+  const player = await prisma.player.findUnique({ where: { id }, include: { stats: true, marketValues: true } });
   if (!player || player.deletedAt) notFound();
 
   return (

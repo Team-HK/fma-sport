@@ -19,6 +19,8 @@ const siteSettingsSchema = z.object({
   youtubeUrl: z.string().optional(),
   snapchatUrl: z.string().optional(),
   xUrl: z.string().optional(),
+  ninea: z.string().max(40).optional(),
+  rccm: z.string().max(60).optional(),
 });
 
 export type SiteSettingsActionState = { success: boolean; message: string };
@@ -47,6 +49,9 @@ export async function upsertSiteSettings(
     youtubeUrl: data.youtubeUrl || null,
     snapchatUrl: data.snapchatUrl || null,
     xUrl: data.xUrl || null,
+    // Whitespace-collapsed; empty means "use the default from lib/legal.ts".
+    ninea: data.ninea?.replace(/\s+/g, " ").trim() || null,
+    rccm: data.rccm?.replace(/\s+/g, " ").trim() || null,
   };
 
   try {
@@ -71,5 +76,6 @@ export async function upsertSiteSettings(
   expirePublicContent();
   revalidatePath("/");
   revalidatePath("/contact");
+  revalidatePath("/mentions-legales");
   return { success: true, message: "Coordonnées mises à jour." };
 }

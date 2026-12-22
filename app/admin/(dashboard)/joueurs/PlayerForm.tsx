@@ -7,9 +7,11 @@ import { Tabs } from "@/components/ui/Tabs";
 import Link from "next/link";
 import { ImageField } from "@/components/ui/ImageField";
 import { StatsEditor } from "@/components/admin/StatsEditor";
+import { MarketValueEditor } from "@/components/admin/MarketValueEditor";
+import { MARKET_VALUE_CURRENCIES } from "@/lib/market-value";
 import { POSITION_LABELS, STRONG_FOOT_LABELS } from "@/lib/constants";
 import { upsertPlayer, type PlayerActionState } from "@/app/actions/admin/players";
-import type { Player, PlayerStat } from "@prisma/client";
+import type { Player, PlayerStat, PlayerMarketValue } from "@prisma/client";
 
 const initialState: PlayerActionState = { success: false, message: "" };
 
@@ -18,7 +20,7 @@ export function PlayerForm({
   onSuccess,
   cancelHref,
 }: {
-  player?: Player & { stats?: PlayerStat[] };
+  player?: Player & { stats?: PlayerStat[]; marketValues?: PlayerMarketValue[] };
   onSuccess?: () => void;
   cancelHref?: string;
 }) {
@@ -200,6 +202,36 @@ export function PlayerForm({
                 <div>
                   <Label htmlFor="number">Numéro</Label>
                   <Input id="number" name="number" type="number" defaultValue={player?.number ?? ""} />
+                </div>
+                <div className="space-y-4 rounded-xl border border-border bg-muted/40 p-4">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Valeur marchande</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Affichée sur la fiche publique avec la valeur maximale et la courbe d&apos;évolution.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <Label htmlFor="marketValueCurrency">Devise</Label>
+                      <select
+                        id="marketValueCurrency"
+                        name="marketValueCurrency"
+                        defaultValue={player?.marketValueCurrency ?? "EUR"}
+                        className="w-full rounded-[10px] border border-border bg-card px-4 py-3 text-base text-foreground"
+                      >
+                        {MARKET_VALUE_CURRENCIES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 self-end text-sm text-foreground">
+                      <input type="checkbox" name="priceNegotiable" defaultChecked={player?.priceNegotiable ?? false} />
+                      Prix discutable (décoché : prix ferme)
+                    </label>
+                  </div>
+                  <MarketValueEditor defaultValue={player?.marketValues ?? []} currencyId="marketValueCurrency" />
                 </div>
                 <StatsEditor defaultValue={player?.stats ?? []} />
               </div>

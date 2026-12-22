@@ -206,6 +206,9 @@ model Player {
   careerHistory   String[]       @default([])
   cvUrl           String?
   documentUrls    String[]       @default([])
+  // Currency of every market-value point (EUR, USD or XOF = FCFA) and whether the price can be negotiated.
+  marketValueCurrency String         @default("EUR")
+  priceNegotiable     Boolean        @default(false)
   isDemo          Boolean        @default(false)
   status          PlayerStatus   @default(DRAFT)
   createdAt       DateTime       @default(now())
@@ -213,6 +216,7 @@ model Player {
   deletedAt       DateTime?
 
   stats           PlayerStat[]
+  marketValues    PlayerMarketValue[]
   videos          Video[]
   candidacy       Candidacy?     @relation(fields: [candidacyId], references: [id], onDelete: SetNull)
   candidacyId     String?        @unique
@@ -234,6 +238,18 @@ model PlayerStat {
 
   @@index([playerId])
   @@map("player_stats")
+}
+
+// One point of a player's market-value history (amount in the player's marketValueCurrency).
+model PlayerMarketValue {
+  id       String   @id @default(cuid())
+  playerId String
+  player   Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  date     DateTime
+  amount   Int
+
+  @@index([playerId, date])
+  @@map("player_market_values")
 }
 
 // ---------------------------------------------------------------------------
@@ -422,6 +438,9 @@ model SiteSettings {
   youtubeUrl  String?
   snapchatUrl String?
   xUrl        String?
+  // Legal identity shown in the footer and the legal notice (defaults live in lib/legal.ts).
+  ninea       String?
+  rccm        String?
   updatedAt   DateTime @updatedAt
 
   @@map("site_settings")

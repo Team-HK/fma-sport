@@ -19,6 +19,8 @@ import { Flag } from "@/components/ui/Flag";
 import { ShareButtons } from "@/components/sections/ShareButtons";
 import { formatDate } from "@/lib/utils";
 import { absoluteUrl } from "@/lib/seo";
+import { fcfaEquivalent, formatMarketValue, summarizeMarketValue } from "@/lib/market-value";
+import { MarketValueChart } from "@/components/sections/MarketValueChart";
 
 export const revalidate = 300;
 
@@ -119,13 +121,23 @@ export default async function PlayerProfilePage({ params }: { params: Promise<Pa
 
   const similar = await getSimilarPlayers(player).catch(() => []);
 
+  const marketValue = summarizeMarketValue(player.marketValues);
+  const marketCurrency = player.marketValueCurrency;
+
   const keyFacts = [
     { label: "Âge", value: `${age} ans` },
     player.height ? { label: "Taille", value: `${(player.height / 100).toFixed(2).replace(".", ",")} m` } : null,
     player.weight ? { label: "Poids", value: `${player.weight} kg` } : null,
     { label: "Pied fort", value: STRONG_FOOT_LABELS[player.strongFoot] ?? player.strongFoot },
     player.number ? { label: "Numéro", value: `#${player.number}` } : null,
-  ].filter((f): f is { label: string; value: string } => f !== null);
+    marketValue
+      ? {
+          label: "Valeur marchande",
+          value: formatMarketValue(marketValue.current.amount, marketCurrency),
+          note: player.priceNegotiable ? "Prix discutable" : "Prix ferme",
+        }
+      : null,
+  ].filter((f): f is { label: string; value: string; note?: string } => f !== null);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -234,6 +246,7 @@ export default async function PlayerProfilePage({ params }: { params: Promise<Pa
                   <li key={fact.label} className="min-w-[110px] flex-1 bg-primary px-4 py-3">
                     <span className="block text-[11px] uppercase tracking-wide text-white/60">{fact.label}</span>
                     <span className="mt-0.5 block font-heading text-lg font-semibold">{fact.value}</span>
+                    {fact.note && <span className="block text-[11px] text-accent">{fact.note}</span>}
                   </li>
                 ))}
               </ul>
@@ -339,6 +352,51 @@ export default async function PlayerProfilePage({ params }: { params: Promise<Pa
                 </div>
               </div>
             </section>
+
+            {marketValue && (
+              <section aria-labelledby="market-value">
+                <SectionTitle>Valeur marchande</SectionTitle>
+                <div id="market-value" className="mt-4 overflow-hidden rounded-xl border border-border bg-card">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border bg-muted/50 px-5 py-4">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Valeur marchande actuelle</p>
+                      <p className="mt-0.5 font-heading text-2xl font-bold text-foreground">
+                        {formatMarketValue(marketValue.current.amount, marketCurrency)}
+                      </p>
+                      {fcfaEquivalent(marketValue.current.amount, marketCurrency) && (
+                        <p className="text-xs text-muted-foreground">
+                          ≈ {fcfaEquivalent(marketValue.current.amount, marketCurrency)}
+                        </p>
+                      )}
+                      <p className="mt-1.5 inline-block rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">
+                        {player.priceNegotiable ? "Prix discutable" : "Prix ferme"}
+                      </p>
+                    </div>
+                    {marketValue.points.length > 1 && (
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">Valeur marchande maximale</p>
+                        <p className="mt-0.5 font-heading text-lg font-semibold text-foreground">
+                          {formatMarketValue(marketValue.max.amount, marketCurrency)}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{formatDate(marketValue.max.date)}</p>
+                      </div>
+                    )}
+                  </div>
+                  {marketValue.points.length > 1 && (
+                    <div className="px-5 pt-4">
+                      <MarketValueChart
+                        points={marketValue.points}
+                        currency={marketCurrency}
+                        maxIndex={marketValue.points.indexOf(marketValue.max)}
+                      />
+                    </div>
+                  )}
+                  <p className="px-5 pb-4 pt-2 text-right text-xs text-muted-foreground">
+                    Dernière mise à jour : {formatDate(marketValue.current.date)}
+                  </p>
+                </div>
+              </section>
+            )}
 
             {stats.length > 0 && (
               <section>

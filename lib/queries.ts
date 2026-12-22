@@ -98,7 +98,7 @@ export const getPublishedPlayers = cachedQuery("getPublishedPlayers", async (tak
 export const getPlayerBySlug = cachedQuery("getPlayerBySlug", async (slug: string) => {
   const player = await prisma.player.findUnique({
     where: { slug },
-    include: { stats: true, videos: { where: { status: "PUBLISHED", deletedAt: null } } },
+    include: { stats: true, marketValues: { orderBy: { date: "asc" } }, videos: { where: { status: "PUBLISHED", deletedAt: null } } },
   });
   return player?.deletedAt ? null : player;
 });
