@@ -398,6 +398,21 @@ export default async function PlayerProfilePage({ params }: { params: Promise<Pa
               </section>
             )}
 
+            {!marketValue && (
+              <section aria-labelledby="market-value">
+                <SectionTitle>Valeur marchande</SectionTitle>
+                <div
+                  id="market-value"
+                  className="mt-4 rounded-xl border border-dashed border-border bg-muted/40 px-5 py-6 text-center"
+                >
+                  <p className="font-heading text-lg font-semibold text-foreground">Bientôt disponible</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    La valeur marchande de ce joueur sera publiée prochainement.
+                  </p>
+                </div>
+              </section>
+            )}
+
             {stats.length > 0 && (
               <section>
                 <SectionTitle>Statistiques par saison</SectionTitle>
