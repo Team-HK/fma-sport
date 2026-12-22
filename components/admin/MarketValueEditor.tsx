@@ -56,7 +56,7 @@ export function MarketValueEditor({
             <input
               type="number"
               min={1}
-              step={1000}
+              step={1}
               inputMode="numeric"
               value={row.amount}
               onChange={(e) => update(index, { amount: e.target.value })}
