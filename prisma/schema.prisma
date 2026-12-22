@@ -346,6 +346,9 @@ model Event {
   photos                 String[]     @default([])
   videos                 String[]     @default([])
   results                String?
+  // Optional: managed in Admin > Événements > Catégories.
+  category               String?
+  categoryRef            EventCategory? @relation(fields: [category], references: [slug], onUpdate: Cascade)
   status                 EventStatus  @default(DRAFT)
   createdAt              DateTime     @default(now())
   updatedAt              DateTime     @updatedAt
@@ -353,7 +356,24 @@ model Event {
 
   registrations          EventRegistration[]
 
+  @@index([category])
   @@map("events")
+}
+
+// Event categories are data, managed from the back-office (Admin > Événements > Catégories).
+model EventCategory {
+  slug      String   @id
+  label     String
+  order     Int      @default(0)
+  active    Boolean  @default(true)
+  locked    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events    Event[]
+
+  @@index([active, order])
+  @@map("event_categories")
 }
 
 model EventRegistration {

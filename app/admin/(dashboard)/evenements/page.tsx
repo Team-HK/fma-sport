@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/utils";
 import { Trash2, Archive } from "lucide-react";
 import { DeleteEventButton, RestoreEventButton } from "./RowActions";
 import { EditEventModal } from "./EditEventModal";
+import { getEventCategories } from "@/lib/event-categories";
 import { RegistrationsModal } from "./RegistrationsModal";
 import type { Prisma } from "@prisma/client";
 
@@ -28,6 +29,9 @@ export default async function AdminEventsPage({
     ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
     ...(status ? { status: status as never } : {}),
   };
+
+  const categories = await getEventCategories();
+  const categoryLabels = Object.fromEntries(categories.map((c) => [c.slug, c.label]));
 
   const [total, events] = await Promise.all([
     prisma.event.count({ where }),
@@ -90,7 +94,14 @@ export default async function AdminEventsPage({
             <AdminItemRow
               key={event.id}
               thumbnail={event.poster}
-              badges={<StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>}
+              badges={
+                <>
+                  {event.category && (
+                    <StatusBadge tone="info">{categoryLabels[event.category] ?? event.category}</StatusBadge>
+                  )}
+                  <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                </>
+              }
               title={event.name}
               meta={
                 <>
@@ -103,7 +114,7 @@ export default async function AdminEventsPage({
                 ) : (
                   <>
                     <RegistrationsModal eventName={event.name} registrations={event.registrations} />
-                    <EditEventModal event={event} />
+                    <EditEventModal event={event} categories={categories} />
                     <DeleteEventButton id={event.id} />
                   </>
                 )

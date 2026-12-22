@@ -258,3 +258,10 @@ export function withPollsLink<T>(links: readonly T[], hasPolls: boolean, link: T
   copy.splice(index === -1 ? copy.length : index, 0, link);
   return copy;
 }
+
+/** Starting event categories (the live list is the `event_categories` table, edited in the back-office). */
+export const DEFAULT_EVENT_CATEGORIES = [
+  { slug: "DETECTION", label: "Détection", locked: false },
+  { slug: "TOURNOI", label: "Tournoi", locked: false },
+  { slug: "MASTERCLASS", label: "Masterclass", locked: false },
+] as const;
