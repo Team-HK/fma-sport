@@ -202,7 +202,7 @@ export async function submitPollVote(
           data: { ballotId: ballot.id, questionId: pick.questionId, optionId, rank: pick.rank },
         });
       }
-    });
+    }, { maxWait: 10_000, timeout: 30_000 }); // remote database: one query per pick must fit even when slow
   } catch (error) {
     const code = (error as { code?: string }).code;
     if (code === "P2002") {

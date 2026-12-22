@@ -46,6 +46,9 @@ const pollSchema = z.object({
 
 export type PollActionState = { success: boolean; message: string };
 
+// The database is remote (cross-region): the 5 s default is too short for a poll with many answers.
+const TRANSACTION_OPTIONS = { maxWait: 10_000, timeout: 30_000 };
+
 async function uniqueSlug(title: string, ignoreId?: string) {
   const base = slugify(title) || "sondage";
   let candidate = base;
@@ -124,12 +127,14 @@ export async function savePoll(
 
   let pollId = id;
   try {
+    // Computed before the transaction (read only): every query inside the 5 s default window counts.
+    const newSlug = id ? null : await uniqueSlug(data.title);
     pollId = await prisma.$transaction(async (tx) => {
       if (!id) {
         const created = await tx.poll.create({
           data: {
             ...pollFields,
-            slug: await uniqueSlug(data.title),
+            slug: newSlug!,
             questions: {
               create: data.questions.map((q, qi) => ({
                 title: q.title,
@@ -213,7 +218,7 @@ export async function savePoll(
         }
       }
       return id;
-    });
+    }, TRANSACTION_OPTIONS);
 
     await logAdminAction({
       adminId: admin.id,
