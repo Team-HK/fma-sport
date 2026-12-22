@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Input, Label } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { upsertSiteSettings, type SiteSettingsActionState } from "@/app/actions/admin/site-settings";
+import { LEGAL_DEFAULTS } from "@/lib/legal";
 import type { SiteSettings } from "@prisma/client";
 
 const initialState: SiteSettingsActionState = { success: false, message: "" };
@@ -44,6 +45,24 @@ export function SiteSettingsForm({ settings }: { settings: SiteSettings | null }
           <div>
             <Label htmlFor="address">Adresse</Label>
             <Input id="address" name="address" defaultValue={settings?.address ?? ""} placeholder="Dakar, Sénégal" />
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-border pt-6">
+        <h2 className="font-heading text-lg font-semibold text-foreground">Identité légale</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Affichée dans le pied de page, les mentions légales et les données structurées du site. Laisser vide
+          conserve la valeur par défaut.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="ninea">NINEA</Label>
+            <Input id="ninea" name="ninea" defaultValue={settings?.ninea ?? ""} placeholder={LEGAL_DEFAULTS.ninea} />
+          </div>
+          <div>
+            <Label htmlFor="rccm">RCCM</Label>
+            <Input id="rccm" name="rccm" defaultValue={settings?.rccm ?? ""} placeholder={LEGAL_DEFAULTS.rccm} />
           </div>
         </div>
       </div>

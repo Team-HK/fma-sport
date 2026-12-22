@@ -414,6 +414,9 @@ model SiteSettings {
   youtubeUrl  String?
   snapchatUrl String?
   xUrl        String?
+  // Legal identity shown in the footer and the legal notice (defaults live in lib/legal.ts).
+  ninea       String?
+  rccm        String?
   updatedAt   DateTime @updatedAt
 
   @@map("site_settings")

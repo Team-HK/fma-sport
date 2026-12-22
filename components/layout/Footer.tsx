@@ -5,9 +5,11 @@ import { SocialLinks } from "./SocialLinks";
 import { AdSlot } from "@/components/sections/AdSlot";
 import { Logo } from "@/components/ui/Logo";
 import { getSiteSettings } from "@/lib/queries";
+import { getLegalIdentity } from "@/lib/legal";
 
 export async function Footer() {
   const settings = await getSiteSettings().catch(() => null);
+  const legal = getLegalIdentity(settings);
   const hasPolls = ((await getPublicPolls().catch(() => [])) ?? []).length > 0;
   const footerLinks = withPollsLink(FOOTER_LINKS, hasPolls, POLLS_LINK as never);
   return (
@@ -99,9 +101,14 @@ export async function Footer() {
           </div>
         </div>
 
-        <p className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
-          &copy; {new Date().getFullYear()} FMA SPORT — Tous droits réservés.
-        </p>
+        <div className="mt-10 flex flex-col gap-1.5 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <p>&copy; {new Date().getFullYear()} FMA SPORT — Tous droits réservés.</p>
+          <p>
+            <span className="whitespace-nowrap">NINEA : {legal.ninea}</span>
+            <span aria-hidden="true"> · </span>
+            <span className="whitespace-nowrap">RCCM : {legal.rccm}</span>
+          </p>
+        </div>
       </div>
     </footer>
   );

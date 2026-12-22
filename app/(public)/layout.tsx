@@ -4,6 +4,7 @@ import { WhatsAppFloatButton } from "@/components/layout/WhatsAppFloatButton";
 import { getSiteSettings } from "@/lib/queries";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { SITE_URL } from "@/lib/constants";
+import { getLegalIdentity } from "@/lib/legal";
 
 // Google Analytics measurement ID ("G-XXXXXXXXXX"). Ignored unless it looks valid.
 const GA_ID = /^G-[A-Z0-9]{6,}$/.test(process.env.NEXT_PUBLIC_GA_ID ?? "") ? process.env.NEXT_PUBLIC_GA_ID : undefined;
@@ -13,6 +14,7 @@ const BRAND_ALTERNATE_NAMES = ["FMASPORT", "FMA Sport", "FMA SPORT Sénégal", "
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSiteSettings().catch(() => null);
+  const legal = getLegalIdentity(settings);
 
   const sameAs = [
     settings?.facebookUrl,
@@ -30,6 +32,11 @@ export default async function PublicLayout({ children }: { children: React.React
       "@id": `${SITE_URL}/#organization`,
       name: "FMA SPORT",
       alternateName: BRAND_ALTERNATE_NAMES,
+      taxID: legal.ninea,
+      identifier: [
+        { "@type": "PropertyValue", name: "NINEA", value: legal.ninea },
+        { "@type": "PropertyValue", name: "RCCM", value: legal.rccm },
+      ],
       url: SITE_URL,
       logo: `${SITE_URL}/brand/logo.jpg`,
       description:
