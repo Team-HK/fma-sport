@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/admin-auth";
 import { slugify } from "@/lib/utils";
 import { logAdminAction } from "@/lib/audit-log";
+import { parseMarketValueLines } from "@/lib/market-value";
 
 export async function updateCandidacyStatus(
   id: string,
@@ -84,6 +85,9 @@ const playerSchema = z.object({
   club: z.string().optional(),
   previousClub: z.string().optional(),
   number: z.coerce.number().optional(),
+  marketValues: z.string().optional(),
+  marketValueCurrency: z.enum(["EUR", "USD", "XOF"]).default("EUR"),
+  priceNegotiable: z.string().optional(),
   photo: z.string().optional(),
   bio: z.string().optional(),
   strengths: z.string().optional(),
@@ -154,6 +158,8 @@ export async function upsertPlayer(
   const strengths = toLines(data.strengths);
   const careerHistory = toLines(data.careerHistory);
   const stats = parseStats(data.stats);
+  const marketValues = parseMarketValueLines(data.marketValues);
+  const priceNegotiable = data.priceNegotiable === "on";
 
   try {
     if (id) {
@@ -174,6 +180,8 @@ export async function upsertPlayer(
           club: data.club || null,
           previousClub: data.previousClub || null,
           number: data.number,
+          marketValueCurrency: data.marketValueCurrency,
+          priceNegotiable,
           photo: data.photo || null,
           bio: data.bio || null,
           strengths,
@@ -185,6 +193,8 @@ export async function upsertPlayer(
         }),
         prisma.playerStat.deleteMany({ where: { playerId: id } }),
         prisma.playerStat.createMany({ data: stats.map((row) => ({ ...row, playerId: id })) }),
+        prisma.playerMarketValue.deleteMany({ where: { playerId: id } }),
+        prisma.playerMarketValue.createMany({ data: marketValues.map((row) => ({ ...row, playerId: id })) }),
       ]);
       await logAdminAction({ adminId: admin.id, action: "update", entityType: "player", entityId: id });
       revalidatePath("/admin/joueurs");
@@ -210,6 +220,8 @@ export async function upsertPlayer(
           club: data.club || null,
           previousClub: data.previousClub || null,
           number: data.number,
+          marketValueCurrency: data.marketValueCurrency,
+          priceNegotiable,
           photo: data.photo || null,
           bio: data.bio || null,
           strengths,
@@ -218,6 +230,7 @@ export async function upsertPlayer(
           documentUrls,
           status: data.status,
           stats: { create: stats },
+          marketValues: { create: marketValues },
         },
       });
       await logAdminAction({
